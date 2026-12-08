@@ -1,0 +1,9 @@
+\begin{tabular}{llrrrrrl}
+\toprule
+A & B & observed diff (A−B) & CI low & CI high & P(diff≤0) in bootstrap & resamples & unit \\
+\midrule
+GradBoost & RandomForest & 0.0152 & 0.0091 & 0.0212 & 0.0000 & 2000 & validation row \\
+GradBoost & LogReg & 0.0276 & 0.0202 & 0.0355 & 0.0000 & 2000 & validation row \\
+DecisionTree & GradBoost & -0.0123 & -0.0187 & -0.0056 & 1.0000 & 2000 & validation row \\
+\bottomrule
+\end{tabular}

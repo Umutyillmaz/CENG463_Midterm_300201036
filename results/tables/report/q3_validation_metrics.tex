@@ -1,0 +1,13 @@
+{\small
+\begin{tabular}{lrrrrr}
+\toprule
+ & train RMSE & CV RMSE & val MAE & val RMSE & val R2 \\
+\midrule
+Dummy (mean) & 115,555 & 115,551 & 90,922 & 114,612 & -0.000 \\
+OLS & 67,900 & 68,274 & 48,358 & 67,955 & 0.648 \\
+Ridge & 67,900 & 68,274 & 48,356 & 67,947 & 0.649 \\
+Lasso & 67,900 & 68,274 & 48,357 & 67,953 & 0.648 \\
+DecisionTree & 49,356 & 59,683 & 39,962 & 60,180 & 0.724 \\
+RandomForest & 18,362 & 49,697 & 33,121 & 50,528 & 0.806 \\
+\bottomrule
+\end{tabular}}

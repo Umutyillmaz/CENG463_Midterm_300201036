@@ -3,6 +3,7 @@
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
 \usepackage{lmodern,microtype}
+\usepackage{adjustbox}
 \usepackage{graphicx,booktabs,float,caption,subcaption,amsmath,xcolor,enumitem}
 \usepackage[hidelinks]{hyperref}
 \DeclareUnicodeCharacter{2212}{\ensuremath{-}}
@@ -12,9 +13,13 @@
 \DeclareUnicodeCharacter{2192}{\ensuremath{\rightarrow}}
 \DeclareUnicodeCharacter{00D7}{\ensuremath{\times}}
 \DeclareUnicodeCharacter{00B1}{\ensuremath{\pm}}
+\DeclareUnicodeCharacter{0394}{\ensuremath{\Delta}}
 \graphicspath{{../results/figures/}}
-\newcommand{\tab}[1]{\resizebox{\linewidth}{!}{\input{../results/tables/#1.tex}}}
-\newcommand{\tabn}[1]{\input{../results/tables/#1.tex}}
+% compact report versions (src/make_report_tables.py) are used when available; never enlarged, only shrunk if wider than the text
+\newcommand{\tab}[1]{\IfFileExists{../results/tables/report/#1.tex}%
+  {\adjustbox{max width=\linewidth}{\input{../results/tables/report/#1.tex}}}%
+  {\adjustbox{max width=\linewidth}{\input{../results/tables/#1.tex}}}}
+\newcommand{\tabn}[1]{\tab{#1}}
 % ---- Red boxes = text the student must write in their own words (exam rule: no LLM-written interpretation)
 \newcommand{\yours}[1]{\par\noindent\fcolorbox{red}{red!5}{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{\small\textbf{\textcolor{red}{TO WRITE (own words):}} #1}}\par\medskip}
 
@@ -24,7 +29,7 @@
 
 \begin{document}
 \maketitle
-\noindent\textbf{Code repository:} \url{https://github.com/USERNAME/CENG463_Midterm} \hfill \textbf{Seed:} 42 everywhere
+\noindent\textbf{Code repository:} \url{https://github.com/Umutyillmaz/CENG463_Midterm_300201036} \hfill \textbf{Seed:} 42 everywhere
 
 % =====================================================================
 \section{Introduction, research questions and datasets}
@@ -121,7 +126,8 @@ Q4 grids: decision tree criterion $\in\{$gini, entropy, log\_loss$\}$ $\times$ d
 min leaf $\in\{1,10,50\}$ $\times$ \texttt{ccp\_alpha}$\in\{0,10^{-4},10^{-3}\}$; random forest trees $\in\{100,300\}$ $\times$
 depth $\in\{10,20,\text{None}\}$ $\times$ max features $\in\{\sqrt{p},0.5\}$; AdaBoost (stumps) estimators $\in\{100,300,600\}$ $\times$
 learning rate $\in\{0.1,0.5,1\}$; gradient boosting (depth 3) estimators $\in\{100,300,600,1000\}$ $\times$ learning rate $\in\{0.05,0.1,0.3\}$.
-Exact selected values: \texttt{results/tables/q2\_best\_params.json}, \texttt{q4\_best\_params.json}.
+The selected values are listed in Table~\ref{tab:hp} (also stored in \texttt{results/tables/q2\_best\_params.json} and \texttt{q4\_best\_params.json}).
+\begin{table}[H]\centering\caption{Hyperparameters selected by 5-fold CV on the training split.}\label{tab:hp}\tab{selected_hyperparameters}\end{table}
 
 \paragraph{Environment.} Linux, 2 vCPU Intel Xeon @ 2.30\,GHz, 7\,GB RAM, no GPU; Python 3.13.18, scikit-learn 1.9.1,
 pandas 3.0.5, NumPy 2.5.3. Full pipeline run time $\approx$ 25 minutes. Reported training and inference times are wall-clock measurements on this machine and vary slightly between runs.
@@ -131,6 +137,9 @@ pandas 3.0.5, NumPy 2.5.3. Full pipeline run time $\approx$ 25 minutes. Reported
 \subsection{Q2 -- Classification}
 \begin{table}[H]\centering\caption{Validation metrics of the tuned classifiers (Q2).}\tab{q2_validation_metrics}\end{table}
 \begin{figure}[H]\centering\includegraphics[width=\linewidth]{q2_hyperparameter_effects.png}\caption{CV Macro-F1 across hyperparameters.}\end{figure}
+
+For Logistic Regression, a very small $C$ gives strong regularization and a lower Macro-F1 score, while the best result is at $C=1$. Gaussian Naive Bayes improves as var\_smoothing increases, and Bernoulli Naive Bayes gives its best result with alpha equal to 1 and 3 bins. For kNN, the score improves up to $k=31$, but using more neighbors does not improve the best score. The best var\_smoothing value (0.1) is at the upper edge of the grid, so a larger value might perform slightly better.
+
 \begin{figure}[H]\centering\includegraphics[width=\linewidth]{q2_confusion_matrices.png}\caption{Validation confusion matrices.}\end{figure}
 \begin{figure}[H]\centering\includegraphics[width=.9\linewidth]{q2_roc_pr_curves.png}\caption{ROC and precision--recall curves (validation).}\end{figure}
 
@@ -151,6 +160,14 @@ Reducing the decision threshold from 0.5 to 0.4 also improves the recall of the 
 
 
 \subsection{Q3 -- Regression}
+\paragraph{Audit and partitions.} The California file has 20{,}640 rows and no duplicates. \texttt{total\_bedrooms} has 207 missing
+values (1.0\%), imputed with the training-fold median inside the pipeline. The target is censored at 500{,}001 US\$ for 965 rows (4.7\%)
+and \texttt{housing\_median\_age} is capped at 52 for 1{,}273 rows. \texttt{ocean\_proximity} has a category (ISLAND) with only 5 rows,
+handled by one-hot encoding with unknown categories ignored. Three row-wise ratio features are added inside the pipeline
+(no statistics are learned, so they cannot leak): \texttt{rooms\_per\_household} = total\_rooms/households,
+\texttt{bedrooms\_per\_room} = total\_bedrooms/total\_rooms and \texttt{population\_per\_household} = population/households.
+The split is 60/20/20, stratified on target quintiles (seed 42). Q3 uses the validation split only; the regression test split is not evaluated.
+\begin{table}[H]\centering\caption{California Housing partitions.}\tab{q3_partition_sizes}\end{table}
 \begin{figure}[H]\centering\includegraphics[width=\linewidth]{q3_target_distribution.png}\caption{Target distribution and spatial pattern.}\end{figure}
 \begin{figure}[H]\centering\includegraphics[width=.6\linewidth]{q3_correlation_matrix.png}\caption{Correlation matrix.}\end{figure}
 \begin{table}[H]\centering\caption{Validation metrics (US\$).}\tabn{q3_validation_metrics}\end{table}
@@ -184,7 +201,13 @@ Possible improvements include using a log transformation for house prices, addin
 
 \subsection{Q4 -- Trees and ensembles}
 \begin{table}[H]\centering\caption{Best configuration per split criterion (CV).}\tab{q4_dt_criterion_comparison}\end{table}
+
+Gini gives a CV Macro-F1 of 0.7915, while entropy gives 0.7897, so the difference of 0.0018 is smaller than the CV standard deviations. Entropy and log\_loss use the same splitting criterion in scikit-learn and give the same results here. The training scores are higher than the CV scores, especially for Gini, which suggests some overfitting.
+
 \begin{figure}[H]\centering\includegraphics[width=\linewidth]{q4_dt_complexity.png}\caption{Decision-tree complexity controls.}\end{figure}
+
+Increasing max\_depth improves the training score, but the CV score becomes nearly stable after a certain depth. Increasing min\_samples\_leaf reduces the training score and limits tree complexity. Without pruning ($\texttt{ccp\_alpha}=0$), the training F1 is about 0.97 but the CV F1 is about 0.75, showing overfitting; a small amount of pruning improves the CV score.
+
 \begin{figure}[H]\centering\includegraphics[width=\linewidth]{q4_small_tree.png}\caption{Depth-3 tree used for interpretation.}\end{figure}
 
 The small decision tree shows how different features affect income predictions. The first decision is based on marital status. After this decision, the tree uses capital gain and education level to make further decisions.
@@ -214,6 +237,9 @@ The learning rate controls how much each new model contributes to the final pred
 Therefore, the learning rate and the number of estimators should be selected together.
 
 \begin{table}[H]\centering\caption{Comparison on validation, including training and inference time.}\tab{q4_comparison}\end{table}
+
+Gradient Boosting gives the highest validation Macro-F1 (0.817), but it takes about 11.7 seconds to train. Random Forest and AdaBoost also take longer to train and predict than a single Decision Tree, while Gradient Boosting predicts faster than these two ensembles. Decision Tree and Logistic Regression are much faster to train and predict, but their Macro-F1 scores are lower than that of Gradient Boosting.
+
 \begin{figure}[H]\centering\includegraphics[width=\linewidth]{q4_feature_importance.png}\caption{Impurity vs.\ permutation importance (validation).}\end{figure}
 \begin{table}[H]\centering\caption{Noise-column demonstration of misleading impurity importance.}\tab{q4_noise_importance_demo}\end{table}
 
@@ -227,10 +253,10 @@ The second situation is when two or more features are highly correlated. The mod
 % =====================================================================
 \section{Error analysis, robustness, uncertainty and limitations}
 \subsection{Error analysis (Q2e)}
-\begin{table}[H]\centering\caption{Most confident validation errors of the finalised Q2 candidate.}\tab{q2_misclassified_examples}\end{table}
+\begin{table}[H]\centering\caption{Most confident validation errors of the finalised Q2 candidate.}\label{tab:miscl}\tab{q2_misclassified_examples}\end{table}
 \begin{table}[H]\centering\caption{Error profile by relationship.}\tabn{q2_error_profile_relationship}\end{table}
 
-All ten false negatives shown in Table 16 have zero capital gain and capital loss. They are not currently married. Although these people earn more than \$50K, the model predicts a lower income.
+All ten false negatives shown in Table~\ref{tab:miscl} have zero capital gain and capital loss. They are not currently married. Although these people earn more than \$50K, the model predicts a lower income.
 
 All ten false positives shown are married, nine are male and many have high education levels. Four have zero capital gain. The model may rely too much on these common features when predicting high income.
 
@@ -242,12 +268,20 @@ Possible improvements include adjusting the decision threshold, using class weig
 \begin{table}[H]\centering\caption{5-fold CV (mean and std) of the candidates.}\tab{q5_cv_comparison}\end{table}
 \begin{figure}[H]\centering\includegraphics[width=\linewidth]{q5_robustness.png}\caption{Macro-F1 vs.\ corruption severity (same corruptions for all models).}\end{figure}
 \begin{table}[H]\centering\caption{Missing-rate robustness (mean of 3 masks).}\tab{q5_robustness_missing_pivot}\end{table}
+
+Gradient Boosting has the highest mean CV Macro-F1 (0.8129), followed by Random Forest, Decision Tree, Logistic Regression and kNN. The standard deviations are small, but some differences between neighboring models are also small, so their rankings are less clear. With missing values, all models lose performance and the overall ranking stays similar, with Gradient Boosting remaining the best. Under numeric noise, kNN loses the least performance, while Gradient Boosting loses the most. The final selection uses only missing-value robustness, so it does not fully show how models handle numeric noise.
+
 \subsection{Uncertainty (Q5c)}
-\begin{table}[H]\centering\caption{Paired bootstrap 95\% CIs (unit: validation row, $B=2000$).}\tab{q5_paired_bootstrap}\end{table}
+\begin{table}[H]\centering\caption{Paired bootstrap 95\% CIs of the Macro-F1 difference (unit: validation row, $B=2000$, percentile interval).
+The DecisionTree--GradBoost pair is computed in \texttt{notebooks/Q5c\_bootstrap\_supplement.ipynb}, which uses only the validation split;
+it replaces a RandomForest--GradBoost row that only mirrored the first row.}\tab{q5_paired_bootstrap}\end{table}
 
 Bootstrap analysis is used to understand whether the differences between model performances are reliable. The 95\% confidence interval for the difference between Gradient Boosting and Random Forest is from 0.0091 to 0.0212. The interval does not include zero.
 
 Similarly, the confidence interval for the difference between Gradient Boosting and Logistic Regression is also above zero. These results support that Gradient Boosting performs better than these two models on the validation data.
+
+Decision Tree has a lower Macro-F1 than Gradient Boosting by 0.0123, and the 95\% confidence interval for the difference is fully below zero ($[-0.0187,-0.0056]$). This supports better prediction performance for Gradient Boosting, but Decision Tree is still selected in Section~\ref{sec:test} because the weighted score also considers other criteria.
+
 
 However, this does not mean that Gradient Boosting will always be the best model. Different datasets, training samples or data conditions may produce different results. The confidence intervals only provide information about uncertainty under the conditions of this experiment.
 
@@ -264,6 +298,15 @@ Construct validity is related to how model performance is measured. Accuracy, Ma
 
 % =====================================================================
 \section{Final model selection and test-set evaluation}\label{sec:test}
+\paragraph{Scoring method.} Six criteria are used: validation Macro-F1, robustness (mean validation Macro-F1 over the four
+missing-rate severities of Q5b), interpretability (ordinal 1--5), training time, inference time and implementation simplicity
+(ordinal 1--5). Ordinal scores: interpretability LogReg 5, DecisionTree 4, kNN 2, RandomForest 2, GradBoost 2;
+simplicity LogReg 5, DecisionTree 5, kNN 4, RandomForest 3, GradBoost 3. Each criterion is min--max normalised to $[0,1]$
+across the five candidates (times on a $\log_{10}$ scale, because they span orders of magnitude; for times the
+normalised value is inverted so that faster $=$ better). The weighted score is $\sum_c w_c\,\tilde{x}_c$ with baseline weights
+Macro-F1 0.35, robustness 0.20, interpretability 0.15, training time 0.10, inference time 0.10, simplicity 0.10.
+Sensitivity: (i) each weight multiplied by 0, 0.5, 2 and 3 with renormalisation; (ii) 10{,}000 weight vectors drawn from a
+uniform Dirichlet distribution.
 \begin{table}[H]\centering\caption{Multi-criteria table (normalised scores weighted with baseline weights).}\tab{q5_mcda_table}\end{table}
 
 Model selection should not depend only on prediction performance. Macro-F1 is important because the dataset is imbalanced. Robustness is also important because real-world data may contain missing or incorrect values.
@@ -292,13 +335,41 @@ The test results suggest that Decision Tree performs reasonably well on unseen d
 
 % =====================================================================
 \section{LLM usage disclosure}
+\textbf{Claude (Anthropic, Claude Opus 5.5)}, used through the Claude app in one conversation (6--8 December 2026),
+carried out most of the technical work:
+\begin{itemize}[nosep]
+\item read the exam document and proposed the two datasets and the overall experimental protocol;
+\item designed, wrote, executed and debugged all code in \texttt{src/} and \texttt{notebooks/} (audit, split, leakage-safe
+      pipelines, leakage demonstrations, model grids, curves, robustness study, bootstrap, multi-criteria selection);
+\item chose the hyperparameter grids, the multi-criteria weights and the ordinal interpretability/simplicity scores,
+      which I adopted unchanged;
+\item wrote the LaTeX skeleton, the factual method descriptions (protocol, grids, scoring method, audit facts) and
+      the script that formats the result tables;
+\item explained the results to me in Turkish and reviewed my discussion paragraphs for technical errors.
+\end{itemize}
+\textbf{ChatGPT (OpenAI)} was used for language correction and understanding the concepts behind Q2 and Q3.
 
-Claude (Anthropic) was used to support coding, debugging, environment setup and the preparation of the report structure. It also helped create machine learning pipelines, tables and graphs.
+\paragraph{Representative prompts to Claude} (translated from Turkish):
+\begin{enumerate}[nosep]
+\item ``We can start. Explain what you are doing as you go, so that I learn as well.''
+\item ``I got some help from ChatGPT in the Q2 and Q3 parts; check how it turned out.''
+\item ``Without touching the test set at all, can you write a pandas analysis that lists, with their features, the first
+      10 validation examples (false positives and false negatives) that the best Logistic Regression model misclassifies
+      with the highest confidence, and summarises the error rates and false-negative rates by \texttt{relationship} category?''
+\item ``Write code that plots the complexity curves of a Decision Tree for \texttt{max\_depth}, \texttt{min\_samples\_leaf}
+      and \texttt{ccp\_alpha}, and visualises a depth-3 tree with \texttt{plot\_tree} for interpretability.''
+\item ``Train Logistic Regression, GaussianNB, BernoulliNB and kNN with \texttt{GridSearchCV} (Macro-F1) and plot the
+      confusion matrices and ROC curves.''
+\item ``Can you write the bash command that executes the Jupyter notebooks in batch, and a Python function that converts
+      the result CSVs to LaTeX table format?''
+\end{enumerate}
 
-ChatGPT was used for language correction in the report.
-
-The numerical results presented in this report are based on the executed experiments. The AI-assisted interpretations should be checked against these results before submission.
-
+\paragraph{Representative prompts to ChatGPT} (translated from Turkish):
+\begin{enumerate}[nosep]
+\item ``Help me with Questions 2 and 3, and explain the underlying concepts step by step so that I can understand them.''
+\item ``Check whether there are any spelling mistakes.''
+\end{enumerate}
+All numbers in this report come from the executed notebooks in the repository.
 
 % =====================================================================
 \section{References and reproducibility appendix}
@@ -318,10 +389,11 @@ The numerical results presented in this report are based on the executed experim
 pip install -r requirements.txt
 cd notebooks
 for q in Q1_data_preparation Q2_classification Q3_regression \
-         Q4_trees_ensembles Q5_model_selection; do
+         Q4_trees_ensembles Q5_model_selection Q5c_bootstrap_supplement; do
   jupyter nbconvert --to notebook --execute --inplace \
       --ExecutePreprocessor.timeout=7200 $q.ipynb
 done
+cd .. && python src/make_report_tables.py
 \end{verbatim}
 Bundled data SHA-256 (full hashes in README): \texttt{adult.csv} 21e0ea2f\dots64218c2;\\ \texttt{california\_housing.csv} 8a3727f4\dots22a685e.
 

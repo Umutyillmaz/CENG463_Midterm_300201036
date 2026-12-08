@@ -19,10 +19,11 @@ report/                   LaTeX source and compiled PDF
 python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 cd notebooks
-# Q1 must run first (creates the split), Q5 must run last (loads models from Q2 and Q4)
-for q in Q1_data_preparation Q2_classification Q3_regression Q4_trees_ensembles Q5_model_selection; do
+# Q1 must run first (creates the split), Q5 last (loads models from Q2 and Q4); Q5c_bootstrap_supplement after Q5
+for q in Q1_data_preparation Q2_classification Q3_regression Q4_trees_ensembles Q5_model_selection Q5c_bootstrap_supplement; do
     jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=7200 $q.ipynb
 done
+cd .. && python src/make_report_tables.py   # compact LaTeX tables for the report (results/tables/report/)
 ```
 Each notebook can also be opened and run top-to-bottom in Jupyter. The `.py` files can be run directly
 with `python Q1_data_preparation.py` from inside `notebooks/`.

@@ -1,0 +1,19 @@
+{\small
+\begin{tabular}{llp{10.5cm}}
+\toprule
+Q & model & selected hyperparameters (5-fold CV on train) \\
+\midrule
+Q2 & LogReg & C = 1, class\_weight = None \\
+Q2 & GaussianNB & var\_smoothing = 0.1 \\
+Q2 & BernoulliNB & alpha = 1, n\_bins = 3 \\
+Q2 & kNN & k = 31, weights = uniform \\
+Q3 & Ridge & alpha = 0.316 (1-SE rule: 178) \\
+Q3 & Lasso & alpha = 0.562 (1-SE rule: 1000) \\
+Q3 & Decision tree & max\_depth = 12, min\_samples\_leaf = 20 \\
+Q3 & Random forest & 200 trees, max\_depth = None, max\_features = 0.33 \\
+Q4 & Decision tree & criterion = gini, max\_depth = None, min\_samples\_leaf = 1, ccp\_alpha = 1e-4 (depth 19, 127 leaves) \\
+Q4 & Random forest & n\_estimators = 300, max\_depth = 20, max\_features = 0.5 \\
+Q4 & AdaBoost (stumps) & n\_estimators = 600, learning\_rate = 1.0 (upper edge of grid) \\
+Q4 & Gradient boosting & n\_estimators = 300, learning\_rate = 0.3, max\_depth = 3 \\
+\bottomrule
+\end{tabular}}

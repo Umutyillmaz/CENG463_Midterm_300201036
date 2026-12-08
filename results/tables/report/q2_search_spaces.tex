@@ -1,0 +1,12 @@
+{\small
+\begin{tabular}{p{4.6cm}p{11cm}}
+\toprule
+model & search space (5-fold CV, Macro-F1) \\
+\midrule
+Dummy (majority) & none \\
+LogReg & C $\in$ [0.01, 0.1, 1, 10]; class\_weight $\in$ [None, 'balanced'] \\
+GaussianNB (scaled+one-hot) & var\_smoothing $\in$ [1e-09, 1e-06, 0.001, 0.01, 0.1] \\
+BernoulliNB (binned+one-hot) & n\_bins $\in$ [3, 5, 10]; alpha $\in$ [0.01, 0.1, 1, 10] \\
+kNN & n\_neighbors $\in$ [5, 15, 31, 51]; weights $\in$ ['uniform', 'distance'] \\
+\bottomrule
+\end{tabular}}
