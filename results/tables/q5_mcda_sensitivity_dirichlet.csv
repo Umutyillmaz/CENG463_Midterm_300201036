@@ -1,0 +1,5 @@
+,"share of 10,000 random weightings won"
+DecisionTree,0.7171
+LogReg,0.1698
+GradBoost,0.1127
+kNN,0.0004

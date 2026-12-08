@@ -1,0 +1,12 @@
+\begin{tabular}{llrr}
+\toprule
+demo & procedure & auc\_mean & auc\_std \\
+\midrule
+A: global preprocessing & VALID (in-fold) & 0.9048 & 0.0031 \\
+A: global preprocessing & INVALID (fit on all rows) & 0.9043 & 0.0030 \\
+B\_real+noise: SelectKBest k=10 & VALID (in-fold) & 0.8786 & 0.0370 \\
+B\_real+noise: SelectKBest k=10 & INVALID (fit on all rows) & 0.8884 & 0.0264 \\
+C\_noise\_only: SelectKBest k=10 & VALID (in-fold) & 0.4657 & 0.0457 \\
+C\_noise\_only: SelectKBest k=10 & INVALID (fit on all rows) & 0.6212 & 0.0492 \\
+\bottomrule
+\end{tabular}

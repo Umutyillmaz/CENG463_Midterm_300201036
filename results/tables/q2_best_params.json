@@ -1,0 +1,20 @@
+{
+  "Dummy (majority)": {
+    "clf__strategy": "most_frequent"
+  },
+  "LogReg": {
+    "clf__C": "1",
+    "clf__class_weight": "None"
+  },
+  "GaussianNB (scaled+one-hot)": {
+    "clf__var_smoothing": "0.1"
+  },
+  "BernoulliNB (binned+one-hot)": {
+    "clf__alpha": "1",
+    "pre__num__bin__n_bins": "3"
+  },
+  "kNN": {
+    "clf__n_neighbors": "31",
+    "clf__weights": "uniform"
+  }
+}

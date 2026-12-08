@@ -1,0 +1,25 @@
+criterion changed,factor,winner,runner-up,margin
+val Macro-F1,0.0,DecisionTree,LogReg,0.078875633621043
+val Macro-F1,0.5,DecisionTree,GradBoost,0.1509739777455883
+val Macro-F1,2.0,GradBoost,DecisionTree,0.07790381688329584
+val Macro-F1,3.0,GradBoost,DecisionTree,0.15195251514558183
+"robustness (mean F1, missing)",0.0,DecisionTree,LogReg,0.17139123026051517
+"robustness (mean F1, missing)",0.5,DecisionTree,GradBoost,0.10619565639265005
+"robustness (mean F1, missing)",2.0,GradBoost,DecisionTree,0.03934605918249878
+"robustness (mean F1, missing)",3.0,GradBoost,DecisionTree,0.10172108014327685
+interpretability (1-5),0.0,GradBoost,DecisionTree,0.06120121157342295
+interpretability (1-5),0.5,GradBoost,DecisionTree,0.00218489712152381
+interpretability (1-5),2.0,DecisionTree,GradBoost,0.12867736535877428
+interpretability (1-5),3.0,DecisionTree,LogReg,0.10916826386678702
+train time s,0.0,GradBoost,DecisionTree,0.0357694977648888
+train time s,0.5,DecisionTree,GradBoost,0.008308643249573922
+train time s,2.0,DecisionTree,GradBoost,0.11650044392143699
+train time s,3.0,DecisionTree,GradBoost,0.1736016720538096
+inference time s,0.0,DecisionTree,GradBoost,0.03536461557151305
+inference time s,0.5,DecisionTree,GradBoost,0.04200374956681685
+inference time s,2.0,DecisionTree,GradBoost,0.05829980573710858
+inference time s,3.0,DecisionTree,GradBoost,0.06690050204920694
+implementation simplicity (1-5),0.0,GradBoost,DecisionTree,0.05780114426378824
+implementation simplicity (1-5),0.5,GradBoost,DecisionTree,0.002127399828852017
+implementation simplicity (1-5),2.0,DecisionTree,GradBoost,0.13452633651144585
+implementation simplicity (1-5),3.0,DecisionTree,LogReg,0.20159895252235271

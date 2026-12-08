@@ -1,0 +1,11 @@
+\begin{tabular}{llllllll}
+\toprule
+ & clf\_\_C & clf\_\_class\_weight & clf\_\_var\_smoothing & pre\_\_num\_\_bin\_\_n\_bins & clf\_\_alpha & clf\_\_n\_neighbors & clf\_\_weights \\
+\midrule
+Dummy (majority) & — & — & — & — & — & — & — \\
+LogReg & [0.01, 0.1, 1, 10] & [None, 'balanced'] & — & — & — & — & — \\
+GaussianNB (scaled+one-hot) & — & — & [1e-09, 1e-06, 0.001, 0.01, 0.1] & — & — & — & — \\
+BernoulliNB (binned+one-hot) & — & — & — & [3, 5, 10] & [0.01, 0.1, 1, 10] & — & — \\
+kNN & — & — & — & — & — & [5, 15, 31, 51] & ['uniform', 'distance'] \\
+\bottomrule
+\end{tabular}

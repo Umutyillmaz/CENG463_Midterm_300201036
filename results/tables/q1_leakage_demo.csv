@@ -1,0 +1,7 @@
+demo,procedure,auc_mean,auc_std
+A: global preprocessing,VALID (in-fold),0.9047502879689189,0.0030865706999031
+A: global preprocessing,INVALID (fit on all rows),0.9043478306691142,0.0029522533975588393
+B_real+noise: SelectKBest k=10,VALID (in-fold),0.8786103171469929,0.037016668873672214
+B_real+noise: SelectKBest k=10,INVALID (fit on all rows),0.8884288301092248,0.026415356751961785
+C_noise_only: SelectKBest k=10,VALID (in-fold),0.46566498749835505,0.04571290084687483
+C_noise_only: SelectKBest k=10,INVALID (fit on all rows),0.6212279405184893,0.04915412761024249

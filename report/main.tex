@@ -1,0 +1,328 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,microtype}
+\usepackage{graphicx,booktabs,float,caption,subcaption,amsmath,xcolor,enumitem}
+\usepackage[hidelinks]{hyperref}
+\DeclareUnicodeCharacter{2212}{\ensuremath{-}}
+\DeclareUnicodeCharacter{2264}{\ensuremath{\le}}
+\DeclareUnicodeCharacter{2265}{\ensuremath{\ge}}
+\DeclareUnicodeCharacter{03C3}{\ensuremath{\sigma}}
+\DeclareUnicodeCharacter{2192}{\ensuremath{\rightarrow}}
+\DeclareUnicodeCharacter{00D7}{\ensuremath{\times}}
+\DeclareUnicodeCharacter{00B1}{\ensuremath{\pm}}
+\graphicspath{{../results/figures/}}
+\newcommand{\tab}[1]{\resizebox{\linewidth}{!}{\input{../results/tables/#1.tex}}}
+\newcommand{\tabn}[1]{\input{../results/tables/#1.tex}}
+% ---- Red boxes = text the student must write in their own words (exam rule: no LLM-written interpretation)
+\newcommand{\yours}[1]{\par\noindent\fcolorbox{red}{red!5}{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{\small\textbf{\textcolor{red}{TO WRITE (own words):}} #1}}\par\medskip}
+
+\title{CENG 463 -- Machine Learning\\Take-Home Midterm Report}
+\author{Umut Yılmaz \quad Student ID: 300201036}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+\noindent\textbf{Code repository:} \url{https://github.com/USERNAME/CENG463_Midterm} \hfill \textbf{Seed:} 42 everywhere
+
+% =====================================================================
+\section{Introduction, research questions and datasets}
+
+The main aim of this study is to compare different machine learning models and understand their strengths and weaknesses. In this study, I also examine how data preparation, model complexity and evaluation methods affect model performance. Different experiments are performed to understand which models give better and more reliable results.
+
+This study focuses on five main research questions. The first question examines how data preparation, data splitting and data leakage affect the results. The second question compares different classification models. The third question focuses on regression models and the effect of regularization. The fourth question examines decision trees and ensemble methods. Finally, the fifth question focuses on model selection, robustness and uncertainty.
+
+Two datasets are used in this study: Adult and California Housing. The Adult dataset is selected because it contains both numerical and categorical features and has an imbalanced target. This makes it useful for classification experiments. The California Housing dataset is selected because it has a continuous target and is suitable for comparing regression models.
+
+
+\paragraph{Datasets.}
+\textbf{Adult (Census Income)}~\cite{adult}: 48{,}842 records from the 1994 U.S.\ Current Population Survey,
+14 attributes (6 numeric, 8 categorical), binary target \emph{income $>$50K} (23.9\% positive).
+Used for Questions 1, 2, 4 and 5.
+\textbf{California Housing}~\cite{pace}: 20{,}640 census block groups (1990), 9 attributes, continuous target
+\emph{median\_house\_value} in US\$. Used for Question 3.
+
+% =====================================================================
+\section{Data audit, preprocessing and leakage controls (Q1)}
+\subsection{Audit}
+\begin{table}[H]\centering\caption{Adult dataset audit (raw file).}\label{tab:audit}\tab{q1_audit_table}\end{table}
+\begin{figure}[H]\centering\includegraphics[width=.9\linewidth]{q1_feature_distributions.png}
+\caption{Numeric feature distributions by class (capital gain/loss on log scale) and class balance.}\end{figure}
+Row-wise cleaning before splitting (no statistics learned): 52 exact duplicate rows removed;
+\texttt{fnlwgt} (sampling weight) and \texttt{education} (one-to-one with \texttt{education\_num}) dropped.
+Missing values: \texttt{workclass} 2{,}799, \texttt{occupation} 2{,}809, \texttt{native\_country} 857.
+$P(>\!50\text{K})$ is 0.094 when \texttt{occupation} is missing vs.\ 0.248 otherwise.
+
+The data audit shows that some features have missing values. People with missing occupation information have a 9.4\% chance of earning more than \$50K, while this rate is 24.8\% for people without missing occupation information. This suggests that the missing values may not be completely random (MCAR).
+
+Some values, such as 99999 in capital gain and 99 in hours per week, may represent upper limits rather than exact values. These values should be considered carefully during data preparation. Race and sex are sensitive features because they may cause fairness problems in model predictions. Also, some categories have very few samples. These rare categories can make learning difficult and may lead to unreliable predictions.
+
+
+\subsection{Partitions}
+\begin{table}[H]\centering\caption{Adult partitions (stratified, seed 42).}\tabn{q1_partition_sizes}\end{table}
+\begin{figure}[H]\centering
+\begin{minipage}{.48\linewidth}\includegraphics[width=\linewidth]{q1_stratified_vs_random.png}\end{minipage}\hfill
+\begin{minipage}{.48\linewidth}\resizebox{\linewidth}{!}{\input{../results/tables/q1_stratified_vs_random.tex}}\end{minipage}
+\caption{Absolute deviation (percentage points) of the positive rate of a 20\% test split from the overall rate, 200 seeds per size.}\end{figure}
+
+Random sampling can create different class distributions, especially when the dataset is small or imbalanced. For example, with 100 samples, random sampling gives a much larger difference in the positive class rate than stratified sampling. Stratified sampling helps keep similar class distributions in the training, validation and test sets.
+
+However, stratified sampling is not always enough. If the data has a time order, random splitting may allow future information to enter the training set. Also, if related records are placed in different sets, data leakage may occur. Stratifying by the target alone may not balance other important groups. In these situations, time-based or group-based splitting may be a better choice.
+
+
+\subsection{Leakage-safe pipeline}
+Numeric: median imputation $\rightarrow$ standardisation. Categorical: most-frequent imputation $\rightarrow$ one-hot
+(\texttt{handle\_unknown="infrequent\_if\_exist"}, \texttt{min\_frequency=10}). The transformer is always the first step of a
+scikit-learn \texttt{Pipeline}, so it is fitted on the training split, or on the training folds during cross-validation.
+\begin{table}[H]\centering\caption{Relevance of each transformation per model family.}\tab{q1_transformations_by_model}\end{table}
+
+\subsection{Controlled leakage demonstration}
+\textbf{The INVALID procedures below are deliberately wrong and are used only to illustrate leakage.}
+\begin{table}[H]\centering\caption{5-fold CV ROC-AUC, valid vs.\ invalid procedure.}\tabn{q1_leakage_demo}\end{table}
+\begin{figure}[H]\centering\includegraphics[width=.65\linewidth]{q1_leakage_demo.png}\caption{Leakage demonstration.}\end{figure}
+
+In Demo A, there is almost no difference between the valid and invalid methods. The ROC-AUC values are 0.9048 and 0.9043. This may be because the preprocessing statistics are similar across different parts of the large dataset.
+
+However, Demo C shows a large difference. The ROC-AUC increases from 0.4657 to 0.6212 when feature selection is performed before cross-validation. Although the dataset contains only noise features, the invalid method finds random relationships by using information from the validation folds.
+
+This higher score is not reliable because the model indirectly uses information that should not be available during training. Therefore, preprocessing and feature selection should be performed inside each training fold.
+
+
+\subsection{Experimental protocol and failure modes}
+\begin{figure}[H]\centering\includegraphics[width=\linewidth]{q1_protocol_diagram.png}\caption{Experimental protocol.}\end{figure}
+
+Even if the code runs without errors, some mistakes can make the results unreliable. First, applying preprocessing to the whole dataset before splitting can cause data leakage. Second, using the test set to select hyperparameters can make the final results too optimistic. Third, duplicate or related records in different sets can make the model appear better than it really is.
+
+Another possible problem is using only accuracy for an imbalanced dataset. A model may have high accuracy but perform poorly on the minority class. These problems should be avoided to obtain fair and reliable results.
+
+
+% =====================================================================
+\section{Methods and experimental design}
+
+Q2 - Classification. In Question 2, Logistic Regression, Gaussian Naive Bayes, Bernoulli Naive Bayes and k-Nearest Neighbors (kNN) are used. Logistic Regression is a simple and fast classification model. Naive Bayes uses probabilities to make predictions, while kNN makes predictions by looking at similar samples. A Dummy classifier is also used as a baseline to compare the performance of these models.
+
+Q3 - Regression. In Question 3, OLS, Ridge, Lasso, Decision Tree and Random Forest models are used to predict house prices. OLS is used as a basic linear regression model. Ridge and Lasso are used to study the effect of regularization. Decision Tree and Random Forest are included because they can learn more complex and nonlinear relationships. A Dummy regressor is also used as a baseline.
+
+Q4 - Trees and Ensembles. In Question 4, Decision Tree, Random Forest, AdaBoost and Gradient Boosting models are compared. Decision Tree is easy to understand and explain. Random Forest combines many trees to reduce variance. AdaBoost and Gradient Boosting build models step by step to reduce prediction errors. These models are used to understand the advantages and disadvantages of ensemble learning.
+
+Q5 - Model Selection. In Question 5, the selected classification models are compared using different criteria. These criteria include prediction performance, robustness, training time, inference time and interpretability. Bootstrap analysis is also used to understand the uncertainty of the results. The aim is to select a model that is not only accurate but also useful in practice.
+
+
+\section{Validation scheme, tuning grids, seeds and environment}
+All tuning: \texttt{GridSearchCV}, 5-fold \texttt{StratifiedKFold(shuffle=True, random\_state=42)} on the training split,
+selection metric Macro-F1 (classification) or RMSE (regression). Selected configurations are refit on the full training split.
+Validation split: comparisons, curves, error analysis, robustness, bootstrap and model selection. Test split: Section~\ref{sec:test} only.
+\begin{table}[H]\centering\caption{Q2 search spaces.}\tab{q2_search_spaces}\end{table}
+Q3 grids: Ridge $\alpha\in$ 33 log-spaced values in $[10^{-3},10^{5}]$; Lasso $\alpha\in$ 27 values in $[10^{-2},10^{4.5}]$;
+decision tree \texttt{max\_depth}$\in\{4,6,8,10,12,15\}$ $\times$ \texttt{min\_samples\_leaf}$\in\{1,5,20\}$;
+random forest (200 trees) \texttt{max\_depth}$\in\{10,20,\text{None}\}$ $\times$ \texttt{max\_features}$\in\{0.33,1.0\}$.
+Q4 grids: decision tree criterion $\in\{$gini, entropy, log\_loss$\}$ $\times$ depth $\in\{4,6,8,10,14,\text{None}\}$ $\times$
+min leaf $\in\{1,10,50\}$ $\times$ \texttt{ccp\_alpha}$\in\{0,10^{-4},10^{-3}\}$; random forest trees $\in\{100,300\}$ $\times$
+depth $\in\{10,20,\text{None}\}$ $\times$ max features $\in\{\sqrt{p},0.5\}$; AdaBoost (stumps) estimators $\in\{100,300,600\}$ $\times$
+learning rate $\in\{0.1,0.5,1\}$; gradient boosting (depth 3) estimators $\in\{100,300,600,1000\}$ $\times$ learning rate $\in\{0.05,0.1,0.3\}$.
+Exact selected values: \texttt{results/tables/q2\_best\_params.json}, \texttt{q4\_best\_params.json}.
+
+\paragraph{Environment.} Linux, 2 vCPU Intel Xeon @ 2.30\,GHz, 7\,GB RAM, no GPU; Python 3.13.18, scikit-learn 1.9.1,
+pandas 3.0.5, NumPy 2.5.3. Full pipeline run time $\approx$ 25 minutes. Reported training and inference times are wall-clock measurements on this machine and vary slightly between runs.
+
+% =====================================================================
+\section{Results and interpretation}
+\subsection{Q2 -- Classification}
+\begin{table}[H]\centering\caption{Validation metrics of the tuned classifiers (Q2).}\tab{q2_validation_metrics}\end{table}
+\begin{figure}[H]\centering\includegraphics[width=\linewidth]{q2_hyperparameter_effects.png}\caption{CV Macro-F1 across hyperparameters.}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=\linewidth]{q2_confusion_matrices.png}\caption{Validation confusion matrices.}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=.9\linewidth]{q2_roc_pr_curves.png}\caption{ROC and precision--recall curves (validation).}\end{figure}
+
+Logistic Regression gives the highest Macro-F1 score of 0.7892, while kNN gives a very similar score of 0.7887. Gaussian Naive Bayes has a lower Macro-F1 score, but it is better at finding people who earn more than \$50K. Bernoulli Naive Bayes gives lower Macro-F1 results than these models.
+
+Macro-F1 is more useful than accuracy for this dataset because the classes are imbalanced. The Dummy classifier has an accuracy of 76.06\%, but it cannot correctly predict any sample from the minority class. Macro-F1 considers the performance of both classes equally.
+
+Naive Bayes assumes that features are independent within each class. However, some features in the Adult dataset are related to each other. This may reduce its performance. On the other hand, kNN depends on the distance between samples. Therefore, feature scaling is important for kNN. It also needs more time to make predictions.
+
+\begin{table}[H]\centering\caption{Decision threshold chosen on out-of-fold training predictions (LogReg).}\tabn{q2_threshold}\end{table}
+\begin{table}[H]\centering\caption{Class-imbalance interventions (fixed hyperparameters, validation).}\tab{q2_imbalance_interventions}\end{table}
+
+Accuracy can hide some important problems in an imbalanced dataset. A model can have high accuracy by predicting the majority class correctly, even if it misses many samples from the minority class.
+
+When class weighting is used in Logistic Regression, the number of false negatives decreases from 908 to 367. However, the number of false positives increases from 496 to 1481. A similar situation is observed when oversampling is used in kNN.
+
+Reducing the decision threshold from 0.5 to 0.4 also improves the recall of the positive class from 0.6113 to 0.7003. The choice between false negatives and false positives depends on the purpose of the model. Reducing one type of error can increase the other.
+
+
+\subsection{Q3 -- Regression}
+\begin{figure}[H]\centering\includegraphics[width=\linewidth]{q3_target_distribution.png}\caption{Target distribution and spatial pattern.}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=.6\linewidth]{q3_correlation_matrix.png}\caption{Correlation matrix.}\end{figure}
+\begin{table}[H]\centering\caption{Validation metrics (US\$).}\tabn{q3_validation_metrics}\end{table}
+\begin{figure}[H]\centering\includegraphics[width=\linewidth]{q3_complexity_learning_curves.png}\caption{Complexity and learning curves.}\end{figure}
+
+The first graph shows how increasing the complexity of a linear model affects its performance. A simple model may not learn all the relationships in the data. However, a very complex model may learn the training data too closely and perform poorly on new data.
+
+The second graph shows the effect of decision tree depth. As the tree becomes deeper, the training error decreases, but the validation error starts to increase. This is a sign of overfitting.
+
+The third graph shows that Ridge training and validation errors are already close and stable. More data is unlikely to help Ridge much because of high bias. The tree still has a gap between the two curves, so more training data may help reduce its variance.
+
+\begin{figure}[H]\centering\includegraphics[width=\linewidth]{q3_ridge_lasso_paths.png}\caption{Ridge and Lasso coefficient paths and CV error.}\end{figure}
+\begin{table}[H]\centering\caption{Coefficients (US\$ per standard deviation).}\tab{q3_coefficients}\end{table}
+\begin{table}[H]\centering\caption{Bootstrap stability (30 resamples) of correlated-predictor coefficients.}\tab{q3_coef_bootstrap_stability}\end{table}
+
+Ridge and Lasso both use regularization to control model complexity. Ridge makes the coefficients smaller but usually does not make them zero. Lasso can make some coefficients exactly zero. This means that Lasso can also perform feature selection.
+
+Cross-validation selects small alpha values because stronger regularization does not improve prediction performance in this experiment. The validation RMSE values of OLS, Ridge and Lasso are very similar.
+
+Some features, such as total rooms, total bedrooms, households and population, are highly correlated. This can make their coefficients unstable. The bootstrap results show that stronger Ridge regularization can make these coefficients more stable. However, stronger regularization also causes a small increase in prediction error.
+
+\begin{figure}[H]\centering\includegraphics[width=.85\linewidth]{q3_pred_vs_actual_residuals.png}\caption{Predicted vs.\ actual and residual plots (validation).}\end{figure}
+\begin{table}[H]\centering\caption{Ten largest validation residuals (best model).}\tab{q3_largest_residuals}\end{table}
+
+The residual plots show that the prediction errors are not equally distributed across all house prices. The models have difficulty predicting some expensive houses. Many of the largest errors occur when the actual house price is close to \$500,001.
+
+This happens partly because the dataset has an upper limit of \$500,001. The real values of some houses may be higher than this limit. Also, the size of the prediction errors changes across different price levels. This problem is called heteroscedasticity.
+
+Possible improvements include using a log transformation for house prices, adding more location-based features and using methods that consider the upper limit of the target. These changes may help improve the predictions and reduce large errors.
+
+
+\subsection{Q4 -- Trees and ensembles}
+\begin{table}[H]\centering\caption{Best configuration per split criterion (CV).}\tab{q4_dt_criterion_comparison}\end{table}
+\begin{figure}[H]\centering\includegraphics[width=\linewidth]{q4_dt_complexity.png}\caption{Decision-tree complexity controls.}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=\linewidth]{q4_small_tree.png}\caption{Depth-3 tree used for interpretation.}\end{figure}
+
+The small decision tree shows how different features affect income predictions. The first decision is based on marital status. After this decision, the tree uses capital gain and education level to make further decisions.
+
+In the first path, if a person is not in the Married-civ-spouse category, has a capital gain of 7055.5 or less and an education number of 12.5 or less, the model predicts an income of \$50K or less.
+
+In the second path, if a person is not in the Married-civ-spouse category and has a capital gain above 8296, the model predicts an income above \$50K.
+
+In the third path, if a person is in the Married-civ-spouse category, has an education number above 11.5 and a capital gain above 5095.5, the model predicts an income above \$50K.
+
+These paths show how the model combines different features to make decisions. However, these rules do not mean that these features directly cause higher income.
+
+\begin{figure}[H]\centering\includegraphics[width=\linewidth]{q4_rf_behaviour.png}\caption{Random forest behaviour and tree correlation.}\end{figure}
+
+Random Forest uses bagging to train different decision trees on different samples of the training data. The final prediction is made by combining the predictions of these trees. This helps reduce variance and makes the model more stable.
+
+Random feature selection also helps trees become less similar to each other. If all trees use the same important features, their predictions may be highly correlated. Using different features can reduce this correlation.
+
+The graph shows that increasing the number of trees improves performance at first. After a certain number, the improvement becomes smaller.
+
+\begin{figure}[H]\centering\includegraphics[width=\linewidth]{q4_boosting_stages.png}\caption{Boosting performance vs.\ number of estimators.}\end{figure}
+
+Bagging and boosting use different learning methods. In bagging, models are trained separately, and their predictions are combined at the end. In boosting, models are trained one after another. Each new model tries to reduce the errors made by the previous models.
+
+The learning rate controls how much each new model contributes to the final prediction. A small learning rate usually needs more estimators to achieve good performance. A high learning rate can improve performance faster, but it may also cause overfitting.
+
+Therefore, the learning rate and the number of estimators should be selected together.
+
+\begin{table}[H]\centering\caption{Comparison on validation, including training and inference time.}\tab{q4_comparison}\end{table}
+\begin{figure}[H]\centering\includegraphics[width=\linewidth]{q4_feature_importance.png}\caption{Impurity vs.\ permutation importance (validation).}\end{figure}
+\begin{table}[H]\centering\caption{Noise-column demonstration of misleading impurity importance.}\tab{q4_noise_importance_demo}\end{table}
+
+Feature importance does not always show the real importance of a feature. There are two common situations where it can be misleading.
+
+The first situation is when a feature has many unique values. In this experiment, noise\_id and noise\_continuous have high impurity importance, even though they contain random information. Their permutation importance values are close to zero. This shows that impurity importance can give high scores to useless features.
+
+The second situation is when two or more features are highly correlated. The model may use one feature more than another, even if both contain similar information. Therefore, a low importance score does not always mean that a feature is useless.
+
+
+% =====================================================================
+\section{Error analysis, robustness, uncertainty and limitations}
+\subsection{Error analysis (Q2e)}
+\begin{table}[H]\centering\caption{Most confident validation errors of the finalised Q2 candidate.}\tab{q2_misclassified_examples}\end{table}
+\begin{table}[H]\centering\caption{Error profile by relationship.}\tabn{q2_error_profile_relationship}\end{table}
+
+All ten false negatives shown in Table 16 have zero capital gain and capital loss. They are not currently married. Although these people earn more than \$50K, the model predicts a lower income.
+
+All ten false positives shown are married, nine are male and many have high education levels. Four have zero capital gain. The model may rely too much on these common features when predicting high income.
+
+The model also has difficulty finding positive samples in some relationship groups. For example, the false negative rate is 87.5\% for the Own-child group and 80.56\% for the Unmarried group.
+
+Possible improvements include adjusting the decision threshold, using class weighting and creating new features. More flexible models can also be tested. Group-level error rates should be checked on validation data without using the test labels.
+
+\subsection{Cross-validation comparison and robustness (Q5a--b)}
+\begin{table}[H]\centering\caption{5-fold CV (mean and std) of the candidates.}\tab{q5_cv_comparison}\end{table}
+\begin{figure}[H]\centering\includegraphics[width=\linewidth]{q5_robustness.png}\caption{Macro-F1 vs.\ corruption severity (same corruptions for all models).}\end{figure}
+\begin{table}[H]\centering\caption{Missing-rate robustness (mean of 3 masks).}\tab{q5_robustness_missing_pivot}\end{table}
+\subsection{Uncertainty (Q5c)}
+\begin{table}[H]\centering\caption{Paired bootstrap 95\% CIs (unit: validation row, $B=2000$).}\tab{q5_paired_bootstrap}\end{table}
+
+Bootstrap analysis is used to understand whether the differences between model performances are reliable. The 95\% confidence interval for the difference between Gradient Boosting and Random Forest is from 0.0091 to 0.0212. The interval does not include zero.
+
+Similarly, the confidence interval for the difference between Gradient Boosting and Logistic Regression is also above zero. These results support that Gradient Boosting performs better than these two models on the validation data.
+
+However, this does not mean that Gradient Boosting will always be the best model. Different datasets, training samples or data conditions may produce different results. The confidence intervals only provide information about uncertainty under the conditions of this experiment.
+
+\subsection{Limitations and threats to validity}
+
+There are some limitations in this study. These limitations can be divided into three main groups: internal, external and construct validity.
+
+Internal validity is related to possible problems during the experiments. Data leakage, incorrect preprocessing or unsuitable hyperparameter selection may affect the results. Although several methods are used to prevent these problems, the experiments are based on limited hyperparameter ranges and a fixed random seed.
+
+External validity is related to whether the results can be applied to other datasets. Only two datasets are used in this study. Also, both datasets contain old information. Therefore, the results may be different when newer or larger datasets are used.
+
+Construct validity is related to how model performance is measured. Accuracy, Macro-F1 and RMSE provide useful information, but they cannot explain every aspect of model quality. Interpretability and implementation simplicity are also partly based on personal judgment. Therefore, the final model choice may change depending on the evaluation criteria.
+
+
+% =====================================================================
+\section{Final model selection and test-set evaluation}\label{sec:test}
+\begin{table}[H]\centering\caption{Multi-criteria table (normalised scores weighted with baseline weights).}\tab{q5_mcda_table}\end{table}
+
+Model selection should not depend only on prediction performance. Macro-F1 is important because the dataset is imbalanced. Robustness is also important because real-world data may contain missing or incorrect values.
+
+Interpretability helps users understand predictions. However, the selected tree is large, so its interpretability score of 4 is open to question.
+
+Training and inference times matter because faster models save resources. Implementation simplicity is also important for maintenance.
+
+The selected weights aim to balance these criteria. The weight sensitivity analysis shows that the best model can change when the criteria receive different weights. Gradient Boosting can become a better choice when prediction performance and robustness receive more weight.
+
+\begin{figure}[H]\centering\includegraphics[width=\linewidth]{q5_mcda_sensitivity.png}\caption{Weight sensitivity analysis.}\end{figure}
+Hyperparameters, decision threshold (0.5) and the selection rule were frozen in
+\url{results/tables/q5_frozen_config.json} before the test split was opened. All frozen candidates were evaluated once.
+\emph{Transparency note:} an earlier development run of the complete pipeline also executed this cell. Afterwards only the
+boosting grids of Q4 were widened, because the selected values lay on the grid boundary (a decision based on CV/validation
+curves and recorded before that run finished). No weight, criterion, threshold or selection rule was changed; the final run
+selected the same configurations and reproduced identical test numbers.
+\begin{table}[H]\centering\caption{Single final evaluation on the untouched test split.}\tab{q5_test_results}\end{table}
+
+Decision Tree is selected with the highest weighted score of 0.6818. It is faster and simpler to implement than Gradient Boosting. However, the selected tree has a depth of 19 and 127 leaves. A single prediction path can be followed, but the full tree is hard to understand. Its interpretability score of 4 may be too high. A lower score could change the final ranking. The original scores and frozen selection rule are kept; this is a limitation of the selection method.
+
+The validation Macro-F1 of Decision Tree is 0.8045 and its test score is 0.7924, a decrease of 0.0121. Gradient Boosting has the highest test Macro-F1 of 0.8087, but the original selection also considers other criteria.
+
+The test results suggest that Decision Tree performs reasonably well on unseen data from the same dataset. However, its performance may change on other datasets.
+
+
+% =====================================================================
+\section{LLM usage disclosure}
+
+Claude (Anthropic) was used to support coding, debugging, environment setup and the preparation of the report structure. It also helped create machine learning pipelines, tables and graphs.
+
+ChatGPT was used for language correction in the report.
+
+The numerical results presented in this report are based on the executed experiments. The AI-assisted interpretations should be checked against these results before submission.
+
+
+% =====================================================================
+\section{References and reproducibility appendix}
+\begin{thebibliography}{9}
+\bibitem{adult} B.~Becker and R.~Kohavi. \emph{Adult} [Dataset]. UCI Machine Learning Repository, 1996. doi:10.24432/C5XW20.
+\bibitem{pace} R.~K.~Pace and R.~Barry. Sparse spatial autoregressions. \emph{Statistics \& Probability Letters}, 33(3):291--297, 1997.
+\bibitem{geron} A.~Géron. \emph{Hands-On Machine Learning with Scikit-Learn, Keras \& TensorFlow}, 2nd ed., O'Reilly, 2019.
+\bibitem{sklearn} F.~Pedregosa et al. Scikit-learn: Machine learning in Python. \emph{JMLR}, 12:2825--2830, 2011.
+\bibitem{breiman} L.~Breiman. Random forests. \emph{Machine Learning}, 45(1):5--32, 2001.
+\bibitem{friedman} J.~H.~Friedman. Greedy function approximation: a gradient boosting machine. \emph{Ann.\ Statist.}, 29(5):1189--1232, 2001.
+\bibitem{freund} Y.~Freund and R.~E.~Schapire. A decision-theoretic generalization of on-line learning and an application to boosting. \emph{JCSS}, 55(1):119--139, 1997.
+\bibitem{esl} T.~Hastie, R.~Tibshirani and J.~Friedman. \emph{The Elements of Statistical Learning}, 2nd ed., Springer, 2009.
+\end{thebibliography}
+
+\paragraph{Reproduction.}
+\begin{verbatim}
+pip install -r requirements.txt
+cd notebooks
+for q in Q1_data_preparation Q2_classification Q3_regression \
+         Q4_trees_ensembles Q5_model_selection; do
+  jupyter nbconvert --to notebook --execute --inplace \
+      --ExecutePreprocessor.timeout=7200 $q.ipynb
+done
+\end{verbatim}
+Bundled data SHA-256 (full hashes in README): \texttt{adult.csv} 21e0ea2f\dots64218c2;\\ \texttt{california\_housing.csv} 8a3727f4\dots22a685e.
+
+\end{document}

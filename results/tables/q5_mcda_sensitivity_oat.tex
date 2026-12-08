@@ -1,0 +1,30 @@
+\begin{tabular}{lrllr}
+\toprule
+criterion changed & factor & winner & runner-up & margin \\
+\midrule
+val Macro-F1 & 0.0000 & DecisionTree & LogReg & 0.0789 \\
+val Macro-F1 & 0.5000 & DecisionTree & GradBoost & 0.1510 \\
+val Macro-F1 & 2.0000 & GradBoost & DecisionTree & 0.0779 \\
+val Macro-F1 & 3.0000 & GradBoost & DecisionTree & 0.1520 \\
+robustness (mean F1, missing) & 0.0000 & DecisionTree & LogReg & 0.1714 \\
+robustness (mean F1, missing) & 0.5000 & DecisionTree & GradBoost & 0.1062 \\
+robustness (mean F1, missing) & 2.0000 & GradBoost & DecisionTree & 0.0393 \\
+robustness (mean F1, missing) & 3.0000 & GradBoost & DecisionTree & 0.1017 \\
+interpretability (1-5) & 0.0000 & GradBoost & DecisionTree & 0.0612 \\
+interpretability (1-5) & 0.5000 & GradBoost & DecisionTree & 0.0022 \\
+interpretability (1-5) & 2.0000 & DecisionTree & GradBoost & 0.1287 \\
+interpretability (1-5) & 3.0000 & DecisionTree & LogReg & 0.1092 \\
+train time s & 0.0000 & GradBoost & DecisionTree & 0.0358 \\
+train time s & 0.5000 & DecisionTree & GradBoost & 0.0083 \\
+train time s & 2.0000 & DecisionTree & GradBoost & 0.1165 \\
+train time s & 3.0000 & DecisionTree & GradBoost & 0.1736 \\
+inference time s & 0.0000 & DecisionTree & GradBoost & 0.0354 \\
+inference time s & 0.5000 & DecisionTree & GradBoost & 0.0420 \\
+inference time s & 2.0000 & DecisionTree & GradBoost & 0.0583 \\
+inference time s & 3.0000 & DecisionTree & GradBoost & 0.0669 \\
+implementation simplicity (1-5) & 0.0000 & GradBoost & DecisionTree & 0.0578 \\
+implementation simplicity (1-5) & 0.5000 & GradBoost & DecisionTree & 0.0021 \\
+implementation simplicity (1-5) & 2.0000 & DecisionTree & GradBoost & 0.1345 \\
+implementation simplicity (1-5) & 3.0000 & DecisionTree & LogReg & 0.2016 \\
+\bottomrule
+\end{tabular}

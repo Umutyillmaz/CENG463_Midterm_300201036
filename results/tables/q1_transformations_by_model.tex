@@ -1,0 +1,10 @@
+\begin{tabular}{llll}
+\toprule
+ & imputation & scaling & one-hot \\
+\midrule
+Logistic Regression & required & needed (regularisation penalty, solver) & needed \\
+Naive Bayes & required & not needed (Gaussian) / n.a. (Categorical/Bernoulli) & depends on variant \\
+k-NN & required & essential (distance-based) & needed \\
+Decision tree / ensembles & optional (sklearn>=1.4 trees/RF accept NaN; imputed here for one uniform pipeline) & not needed (split thresholds are scale-invariant) & needed in sklearn (ordinal also works for trees) \\
+\bottomrule
+\end{tabular}

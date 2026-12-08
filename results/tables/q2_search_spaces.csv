@@ -1,0 +1,6 @@
+,clf__C,clf__class_weight,clf__var_smoothing,pre__num__bin__n_bins,clf__alpha,clf__n_neighbors,clf__weights
+Dummy (majority),—,—,—,—,—,—,—
+LogReg,"[0.01, 0.1, 1, 10]","[None, 'balanced']",—,—,—,—,—
+GaussianNB (scaled+one-hot),—,—,"[1e-09, 1e-06, 0.001, 0.01, 0.1]",—,—,—,—
+BernoulliNB (binned+one-hot),—,—,—,"[3, 5, 10]","[0.01, 0.1, 1, 10]",—,—
+kNN,—,—,—,—,—,"[5, 15, 31, 51]","['uniform', 'distance']"

@@ -1,0 +1,22 @@
+\begin{tabular}{llrrrllll}
+\toprule
+ & type & n\_missing & pct\_missing & n\_unique & min & max & rarest\_category (count) & note \\
+column &  &  &  &  &  &  &  &  \\
+\midrule
+age & numeric & 0 & 0.0000 & 74 & 17 & 90 &  &  \\
+workclass & categorical & 2799 & 5.7300 & 8 &  &  & Never-worked (10) & '?' encoded missing \\
+fnlwgt & numeric & 0 & 0.0000 & 28523 & 12285 & 1490400 &  & census sampling weight, not a personal attribute -> dropped \\
+education & categorical & 0 & 0.0000 & 16 &  &  & Preschool (83) & 1:1 redundant with education\_num -> dropped \\
+education\_num & numeric & 0 & 0.0000 & 16 & 1 & 16 &  &  \\
+marital\_status & categorical & 0 & 0.0000 & 7 &  &  & Married-AF-spouse (37) &  \\
+occupation & categorical & 2809 & 5.7500 & 14 &  &  & Armed-Forces (15) & '?' encoded missing \\
+relationship & categorical & 0 & 0.0000 & 6 &  &  & Other-relative (1506) &  \\
+race & categorical & 0 & 0.0000 & 5 &  &  & Other (406) & sensitive attribute (fairness concern) \\
+sex & categorical & 0 & 0.0000 & 2 &  &  & Female (16192) & sensitive attribute (fairness concern) \\
+capital\_gain & numeric & 0 & 0.0000 & 123 & 0 & 99999 &  & value 99999 is a top-code (sentinel) \\
+capital\_loss & numeric & 0 & 0.0000 & 99 & 0 & 4356 &  &  \\
+hours\_per\_week & numeric & 0 & 0.0000 & 96 & 1 & 99 &  & value 99 likely a top-code \\
+native\_country & categorical & 857 & 1.7500 & 41 &  &  & Holand-Netherlands (1) & highly skewed; singleton category \\
+income & categorical & 0 & 0.0000 & 2 &  &  & >50K (11687) & TARGET \\
+\bottomrule
+\end{tabular}

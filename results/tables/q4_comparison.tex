@@ -1,0 +1,11 @@
+\begin{tabular}{lrrrrrrrr}
+\toprule
+ & Macro-F1 & Accuracy & ROC-AUC & PR-AUC & train time s & inference time s (9,758 rows) & CV Macro-F1 & CV std \\
+\midrule
+DecisionTree & 0.8045 & 0.8628 & 0.9053 & 0.7828 & 0.3188 & 0.0144 & 0.7915 & 0.0054 \\
+RandomForest & 0.8016 & 0.8626 & 0.9153 & 0.8056 & 6.9503 & 0.2110 & 0.7962 & 0.0050 \\
+AdaBoost & 0.7922 & 0.8604 & 0.9168 & 0.7981 & 13.2774 & 0.4783 & 0.7902 & 0.0035 \\
+GradBoost & 0.8168 & 0.8726 & 0.9287 & 0.8208 & 11.7301 & 0.0392 & 0.8129 & 0.0051 \\
+LogReg (Q2 ref) & 0.7892 & 0.8561 & 0.9094 & 0.7691 & 0.2015 & 0.0124 & NaN & NaN \\
+\bottomrule
+\end{tabular}

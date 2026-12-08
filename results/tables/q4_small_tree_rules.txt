@@ -1,0 +1,22 @@
+|--- marital_status_Married-civ-spouse <= 0.50
+|   |--- capital_gain <= 7055.50
+|   |   |--- education_num <= 12.50
+|   |   |   |--- weights: [12123.00, 297.00] class: 0
+|   |   |--- education_num >  12.50
+|   |   |   |--- weights: [2669.00, 464.00] class: 0
+|   |--- capital_gain >  7055.50
+|   |   |--- capital_gain <= 8296.00
+|   |   |   |--- weights: [9.00, 13.00] class: 1
+|   |   |--- capital_gain >  8296.00
+|   |   |   |--- weights: [4.00, 254.00] class: 1
+|--- marital_status_Married-civ-spouse >  0.50
+|   |--- education_num <= 11.50
+|   |   |--- capital_gain <= 5095.50
+|   |   |   |--- weights: [6124.00, 2497.00] class: 0
+|   |   |--- capital_gain >  5095.50
+|   |   |   |--- weights: [8.00, 431.00] class: 1
+|   |--- education_num >  11.50
+|   |   |--- capital_gain <= 5095.50
+|   |   |   |--- weights: [1327.00, 2408.00] class: 1
+|   |   |--- capital_gain >  5095.50
+|   |   |   |--- weights: [1.00, 645.00] class: 1

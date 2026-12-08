@@ -1,0 +1,11 @@
+python>=3.11  # developed with 3.13.18
+scikit-learn==1.9.1
+pandas==3.0.5
+numpy==2.5.3
+scipy==1.18.1
+matplotlib==3.11.2
+joblib==1.6.0
+notebook==7.6.6
+ipykernel==7.4.0
+nbconvert==7.17.2
+jupytext==1.19.8
