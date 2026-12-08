@@ -149,7 +149,7 @@ write(te, "q5_test_results", fmt="{:.4f}")
 # ---------------- selected hyperparameters (all questions)
 q4 = json.load(open(T / "q4_best_params.json"))
 hp = [("Q2", "LogReg", "C = 1, class_weight = None"),
-      ("Q2", "GaussianNB", f"var_smoothing = {g['GaussianNB (scaled+one-hot)']['clf__var_smoothing']}"),
+      ("Q2", "GaussianNB", f"var_smoothing = {g['GaussianNB (scaled+one-hot)']['clf__var_smoothing']} (upper edge of grid)"),
       ("Q2", "BernoulliNB", f"alpha = {g['BernoulliNB (binned+one-hot)']['clf__alpha']}, n_bins = {g['BernoulliNB (binned+one-hot)']['pre__num__bin__n_bins']}"),
       ("Q2", "kNN", f"k = {g['kNN']['clf__n_neighbors']}, weights = {g['kNN']['clf__weights']}"),
       ("Q3", "Ridge", "alpha = 0.316 (1-SE rule: 178)"),
@@ -158,8 +158,8 @@ hp = [("Q2", "LogReg", "C = 1, class_weight = None"),
       ("Q3", "Random forest", "200 trees, max_depth = None, max_features = 0.33"),
       ("Q4", "Decision tree", "criterion = gini, max_depth = None, min_samples_leaf = 1, ccp_alpha = 1e-4 (depth 19, 127 leaves)"),
       ("Q4", "Random forest", f"n_estimators = {q4['RandomForest']['clf__n_estimators']}, max_depth = {q4['RandomForest']['clf__max_depth']}, max_features = {q4['RandomForest']['clf__max_features']}"),
-      ("Q4", "AdaBoost (stumps)", f"n_estimators = {q4['AdaBoost']['clf__n_estimators']}, learning_rate = {q4['AdaBoost']['clf__learning_rate']} (upper edge of grid)"),
-      ("Q4", "Gradient boosting", f"n_estimators = {q4['GradBoost']['clf__n_estimators']}, learning_rate = {q4['GradBoost']['clf__learning_rate']}, max_depth = 3")]
+      ("Q4", "AdaBoost (stumps)", f"n_estimators = {q4['AdaBoost']['clf__n_estimators']}, learning_rate = {q4['AdaBoost']['clf__learning_rate']} (both at upper edge of grid)"),
+      ("Q4", "Gradient boosting", f"n_estimators = {q4['GradBoost']['clf__n_estimators']}, learning_rate = {q4['GradBoost']['clf__learning_rate']} (upper edge of grid), max_depth = 3")]
 lines = [r"{\small", r"\begin{tabular}{llp{10.5cm}}", r"\toprule", r"Q & model & selected hyperparameters (5-fold CV on train) \\", r"\midrule"]
 lines += [f"{q} & {esc(m)} & {esc(v)} \\\\" for q, m, v in hp]
 lines += [r"\bottomrule", r"\end{tabular}}"]

@@ -20,8 +20,6 @@
   {\adjustbox{max width=\linewidth}{\input{../results/tables/report/#1.tex}}}%
   {\adjustbox{max width=\linewidth}{\input{../results/tables/#1.tex}}}}
 \newcommand{\tabn}[1]{\tab{#1}}
-% ---- Red boxes = text the student must write in their own words (exam rule: no LLM-written interpretation)
-\newcommand{\yours}[1]{\par\noindent\fcolorbox{red}{red!5}{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{\small\textbf{\textcolor{red}{TO WRITE (own words):}} #1}}\par\medskip}
 
 \title{CENG 463 -- Machine Learning\\Take-Home Midterm Report}
 \author{Umut Yılmaz \quad Student ID: 300201036}
@@ -115,7 +113,8 @@ Q5 - Model Selection. In Question 5, the selected classification models are comp
 
 
 \section{Validation scheme, tuning grids, seeds and environment}
-All tuning: \texttt{GridSearchCV}, 5-fold \texttt{StratifiedKFold(shuffle=True, random\_state=42)} on the training split,
+All tuning: \texttt{GridSearchCV} with 5-fold CV on the training split (\texttt{StratifiedKFold(shuffle=True, random\_state=42)} for classification,
+\texttt{KFold(shuffle=True, random\_state=42)} for regression),
 selection metric Macro-F1 (classification) or RMSE (regression). Selected configurations are refit on the full training split.
 Validation split: comparisons, curves, error analysis, robustness, bootstrap and model selection. Test split: Section~\ref{sec:test} only.
 \begin{table}[H]\centering\caption{Q2 search spaces.}\tab{q2_search_spaces}\end{table}
@@ -173,7 +172,9 @@ The split is 60/20/20, stratified on target quintiles (seed 42). Q3 uses the val
 \begin{table}[H]\centering\caption{Validation metrics (US\$).}\tabn{q3_validation_metrics}\end{table}
 \begin{figure}[H]\centering\includegraphics[width=\linewidth]{q3_complexity_learning_curves.png}\caption{Complexity and learning curves.}\end{figure}
 
-The first graph shows how increasing the complexity of a linear model affects its performance. A simple model may not learn all the relationships in the data. However, a very complex model may learn the training data too closely and perform poorly on new data.
+The first graph shows how increasing the complexity of a linear model affects its performance. A simple model may not learn all the relationships in the data. However, a very complex model may learn the training data too closely and perform poorly on new data. As the degree increases, the training error decreases: from 67,861 to 40,785.
+However, the CV error explodes: 161,403 at degree 2, approximately 11 million at degree 3, and approximately 5.66 billion at degree 4.
+This is much larger than normal overfitting. Possible reason: high-degree terms at extreme values produce very large estimates. Ridge ($\alpha=100$) doesn't correct this either.
 
 The second graph shows the effect of decision tree depth. As the tree becomes deeper, the training error decreases, but the validation error starts to increase. This is a sign of overfitting.
 
@@ -214,9 +215,9 @@ The small decision tree shows how different features affect income predictions. 
 
 In the first path, if a person is not in the Married-civ-spouse category, has a capital gain of 7055.5 or less and an education number of 12.5 or less, the model predicts an income of \$50K or less.
 
-In the second path, if a person is not in the Married-civ-spouse category and has a capital gain above 8296, the model predicts an income above \$50K.
+In the second path, if a person is not in the Married-civ-spouse category and has a capital gain above 7055.5, the model predicts an income above \$50K.
 
-In the third path, if a person is in the Married-civ-spouse category, has an education number above 11.5 and a capital gain above 5095.5, the model predicts an income above \$50K.
+In the third path, if a person is in the Married-civ-spouse category and has an education number above 11.5, the model predicts an income above \$50K.
 
 These paths show how the model combines different features to make decisions. However, these rules do not mean that these features directly cause higher income.
 
@@ -273,8 +274,7 @@ Gradient Boosting has the highest mean CV Macro-F1 (0.8129), followed by Random 
 
 \subsection{Uncertainty (Q5c)}
 \begin{table}[H]\centering\caption{Paired bootstrap 95\% CIs of the Macro-F1 difference (unit: validation row, $B=2000$, percentile interval).
-The DecisionTree--GradBoost pair is computed in \texttt{notebooks/Q5c\_bootstrap\_supplement.ipynb}, which uses only the validation split;
-it replaces a RandomForest--GradBoost row that only mirrored the first row.}\tab{q5_paired_bootstrap}\end{table}
+The DecisionTree--GradBoost pair is computed in \texttt{notebooks/Q5c\_bootstrap\_supplement.ipynb}, which uses only the validation split.}\tab{q5_paired_bootstrap}\end{table}
 
 Bootstrap analysis is used to understand whether the differences between model performances are reliable. The 95\% confidence interval for the difference between Gradient Boosting and Random Forest is from 0.0091 to 0.0212. The interval does not include zero.
 
@@ -315,18 +315,20 @@ Interpretability helps users understand predictions. However, the selected tree 
 
 Training and inference times matter because faster models save resources. Implementation simplicity is also important for maintenance.
 
-The selected weights aim to balance these criteria. The weight sensitivity analysis shows that the best model can change when the criteria receive different weights. Gradient Boosting can become a better choice when prediction performance and robustness receive more weight.
+The selected weights aim to balance these criteria. The weight sensitivity analysis shows that the best model can change when the criteria receive different weights. Gradient Boosting can become a better choice when prediction performance and robustness receive more weight. The choice is very delicate. If the weighting of interpretability or simplicity is halved, Gradient Boosting wins; the difference is only 0.002.
+With 10,000 random weights, Decision Tree wins 71.7\%, LogReg 17.0\%, and Gradient Boosting 11.3\%.
 
 \begin{figure}[H]\centering\includegraphics[width=\linewidth]{q5_mcda_sensitivity.png}\caption{Weight sensitivity analysis.}\end{figure}
 Hyperparameters, decision threshold (0.5) and the selection rule were frozen in
-\url{results/tables/q5_frozen_config.json} before the test split was opened. All frozen candidates were evaluated once.
-\emph{Transparency note:} an earlier development run of the complete pipeline also executed this cell. Afterwards only the
-boosting grids of Q4 were widened, because the selected values lay on the grid boundary (a decision based on CV/validation
-curves and recorded before that run finished). No weight, criterion, threshold or selection rule was changed; the final run
-selected the same configurations and reproduced identical test numbers.
-\begin{table}[H]\centering\caption{Single final evaluation on the untouched test split.}\tab{q5_test_results}\end{table}
+\url{results/tables/q5_frozen_config.json} before the test evaluation reported below. All five frozen candidates are reported.
+\emph{Transparency note:} the test-evaluation cell was also executed once in an earlier development run of the complete pipeline.
+After that run, only the boosting grids of Q4 were widened, because the selected values lay on the grid boundary in the CV results.
+After widening, the Gradient Boosting learning rate and both AdaBoost values are still at the upper edge of their grids (Table~\ref{tab:hp}).
+No weight, criterion, threshold or selection rule was changed, and the test results were not used for any decision;
+the final run selected the same configurations and reproduced identical test numbers.
+\begin{table}[H]\centering\caption{Final evaluation of the frozen candidates on the test split.}\tab{q5_test_results}\end{table}
 
-Decision Tree is selected with the highest weighted score of 0.6818. It is faster and simpler to implement than Gradient Boosting. However, the selected tree has a depth of 19 and 127 leaves. A single prediction path can be followed, but the full tree is hard to understand. Its interpretability score of 4 may be too high. A lower score could change the final ranking. The original scores and frozen selection rule are kept; this is a limitation of the selection method.
+Decision Tree is selected with the highest weighted score of 0.6818. It is faster and simpler to implement than Gradient Boosting. However, the selected tree has a depth of 19 and 127 leaves. A single prediction path can be followed, but the full tree is hard to understand. Its interpretability score of 4 may be too high. If the Decision Tree's interpretability score were 3 instead of 4, Gradient Boosting would have been chosen: 0.6338 vs. 0.6317. The original scores and frozen selection rule are kept; this is a limitation of the selection method.
 
 The validation Macro-F1 of Decision Tree is 0.8045 and its test score is 0.7924, a decrease of 0.0121. Gradient Boosting has the highest test Macro-F1 of 0.8087, but the original selection also considers other criteria.
 
